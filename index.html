@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameTracker — Stats & Performance</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #080b12;
+    --bg-card: #0f1420;
+    --bg-surface: #161d2e;
+    --bg-elevated: #1c2438;
+    --accent-cyan: #00d4ff;
+    --accent-orange: #ff6b1a;
+    --accent-purple: #8b5cf6;
+    --accent-green: #22c55e;
+    --accent-red: #ef4444;
+    --accent-gold: #f59e0b;
+    --text-primary: #e8eaf0;
+    --text-secondary: #8b93a7;
+    --text-muted: #4a5568;
+    --border: rgba(255,255,255,0.07);
+    --border-glow: rgba(0,212,255,0.3);
+    --glow-cyan: 0 0 20px rgba(0,212,255,0.15);
+    --glow-orange: 0 0 20px rgba(255,107,26,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg-deep);
+    font-family: 'Exo 2', sans-serif;
+    color: var(--text-primary);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 40% at 20% 0%, rgba(0,212,255,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 100%, rgba(139,92,246,0.04) 0%, transparent 60%);
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 60px;
+    background: rgba(8,11,18,0.9);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-logo {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+  }
+  .nav-logo span { color: var(--text-primary); }
+  .nav-tabs {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .nav-tab {
+    padding: 6px 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    background: none;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+  }
+  .nav-tab:hover { color: var(--text-primary); background: var(--bg-elevated); }
+  .nav-tab.active { color: var(--accent-cyan); background: rgba(0,212,255,0.08); }
+  .nav-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    transition: border-color 0.2s;
+  }
+  .nav-search:focus-within { border-color: var(--accent-cyan); }
+  .nav-search input {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text-primary);
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.85rem;
+    width: 180px;
+  }
+  .nav-search input::placeholder { color: var(--text-muted); }
+  .search-icon { color: var(--text-muted); font-size: 0.9rem; }
+
+  /* ─── MAIN LAYOUT ─── */
+  main { max-width: 1280px; margin: 0 auto; padding: 2rem; }
+
+  /* ─── GAME TOGGLE ─── */
+  .game-switch {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .game-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .game-btn:hover { border-color: rgba(255,255,255,0.15); color: var(--text-primary); }
+  .game-btn.active-fn { border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(0,212,255,0.05); }
+  .game-btn.active-rl { border-color: var(--accent-orange); color: var(--accent-orange); background: rgba(255,107,26,0.05); }
+  .game-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-fn { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
+  .dot-rl { background: var(--accent-orange); box-shadow: 0 0 8px var(--accent-orange); }
+
+  /* ─── PROFILE HEADER ─── */
+  .profile-header {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .profile-header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple), transparent);
+  }
+  .profile-avatar {
+    width: 72px; height: 72px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.8rem; font-weight: 700;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .avatar-badge {
+    position: absolute;
+    bottom: -4px; right: -4px;
+    background: var(--accent-gold);
+    color: #000;
+    font-size: 0.6rem;
+    font-weight: 800;
+    padding: 2px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.5px;
+  }
+  .profile-info { flex: 1; }
+  .profile-name {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .profile-meta {
+    display: flex; gap: 16px; align-items: center;
+    font-size: 0.8rem; color: var(--text-secondary);
+  }
+  .meta-tag {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .meta-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-green); }
+  .profile-rank {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .rank-badge {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    color: #000;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .rank-label { font-size: 0.72rem; color: var(--text-muted); letter-spacing: 1px; }
+  .profile-stats-quick {
+    display: flex; gap: 2rem;
+  }
+  .qs { text-align: center; }
+  .qs-val {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.4rem; font-weight: 700;
+    color: var(--accent-cyan);
+    line-height: 1;
+  }
+  .qs-label { font-size: 0.7rem; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; }
+
+  /* ─── STATS GRID ─── */
+  .section-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem 1.4rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .stat-card:hover { border-color: rgba(255,255,255,0.12); transform: translateY(-2px); }
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0; height: 2px;
+  }
+  .stat-card.cyan::after { background: var(--accent-cyan); }
+  .stat-card.orange::after { background: var(--accent-orange); }
+  .stat-card.purple::after { background: var(--accent-purple); }
+  .stat-card.green::after { background: var(--accent-green); }
+  .stat-card.gold::after { background: var(--accent-gold); }
+  .stat-card.red::after { background: var(--accent-red); }
+
+  .stat-icon {
+    font-size: 1.4rem;
+    margin-bottom: 8px;
+  }
+  .stat-value {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-card.cyan .stat-value { color: var(--accent-cyan); }
+  .stat-card.orange .stat-value { color: var(--accent-orange); }
+  .stat-card.purple .stat-value { color: var(--accent-purple); }
+  .stat-card.green .stat-value { color: var(--accent-green); }
+  .stat-card.gold .stat-value { color: var(--accent-gold); }
+  .stat-card.red .stat-value { color: var(--accent-red); }
+
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .stat-change {
+    position: absolute;
+    top: 1rem; right: 1rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 3px;
+  }
+  .stat-change.up { background: rgba(34,197,94,0.12); color: var(--accent-green); }
+  .stat-change.down { background: rgba(239,68,68,0.12); color: var(--accent-red); }
+
+  /* ─── TWO COLUMN ─── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* ─── MATCH HISTORY ─── */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 1rem 1.4rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .panel-action {
+    font-size: 0.75rem;
+    color: var(--accent-cyan);
+    cursor: pointer;
+    text-decoration: none;
+    letter-spacing: 0.5px;
+  }
+
+  .match-row {
+    display: flex;
+    align-items: center;
+    padding: 0.85rem 1.4rem;
+    border-bottom: 1px solid var(--border);
+    gap: 1rem;
+    transition: background 0.15s;
+  }
+  .match-row:last-child { border-bottom: none; }
+  .match-row:hover { background: var(--bg-surface); }
+  .match-result {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+  .result-win { background: rgba(34,197,94,0.15); color: var(--accent-green); border: 1px solid rgba(34,197,94,0.3); }
+  .result-loss { background: rgba(239,68,68,0.15); color: var(--accent-red); border: 1px solid rgba(239,68,68,0.3); }
+  .result-top3 { background: rgba(245,158,11,0.15); color: var(--accent-gold); border: 1px solid rgba(245,158,11,0.3); }
+  .match-mode {
+    flex: 1;
+  }
+  .match-mode-name {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  .match-time {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+  .match-kills {
+    text-align: center;
+    min-width: 48px;
+  }
+  .match-kills-val {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.2rem; font-weight: 700;
+    color: var(--accent-cyan);
+    line-height: 1;
+  }
+  .match-kills-lbl { font-size: 0.65rem; color: var(--text-muted); letter-spacing: 0.5px; }
+  .match-place {
+    text-align: right;
+    min-width: 40px;
+  }
+  .place-val {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    line-height: 1;
+  }
+  .place-lbl { font-size: 0.65rem; color: var(--text-muted); }
+  .place-1 { color: var(--accent-gold); }
+  .place-top { color: var(--text-secondary); }
+
+  /* ─── HEATMAP / PERFORMANCE ─── */
+  .perf-bar-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 0.7rem 1.4rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .perf-bar-row:last-child { border-bottom: none; }
+  .perf-label { font-size: 0.8rem; color: var(--text-secondary); width: 100px; flex-shrink: 0; }
+  .perf-bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--bg-elevated);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .perf-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s ease;
+  }
+  .fill-cyan { background: linear-gradient(90deg, var(--accent-cyan), rgba(0,212,255,0.4)); }
+  .fill-orange { background: linear-gradient(90deg, var(--accent-orange), rgba(255,107,26,0.4)); }
+  .fill-purple { background: linear-gradient(90deg, var(--accent-purple), rgba(139,92,246,0.4)); }
+  .fill-green { background: linear-gradient(90deg, var(--accent-green), rgba(34,197,94,0.4)); }
+  .fill-gold { background: linear-gradient(90deg, var(--accent-gold), rgba(245,158,11,0.4)); }
+  .perf-val { font-family: 'Rajdhani', sans-serif; font-size: 0.9rem; font-weight: 600; min-width: 50px; text-align: right; color: var(--text-primary); }
+
+  /* ─── SEASON PROGRESS ─── */
+  .season-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+  .season-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-top: 1rem;
+  }
+  .season-day {
+    aspect-ratio: 1;
+    border-radius: 3px;
+    background: var(--bg-elevated);
+  }
+  .season-day.active-1 { background: rgba(0,212,255,0.2); }
+  .season-day.active-2 { background: rgba(0,212,255,0.4); }
+  .season-day.active-3 { background: rgba(0,212,255,0.65); }
+  .season-day.active-4 { background: var(--accent-cyan); }
+
+  /* ─── RANK PROGRESS ─── */
+  .rank-progress {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem;
+  }
+  .rank-ladder {
+    display: flex;
+    gap: 8px;
+    margin-top: 1rem;
+    align-items: flex-end;
+  }
+  .rank-tier {
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .rank-tier-bar {
+    width: 100%; border-radius: 4px 4px 0 0;
+    min-height: 8px;
+  }
+  .rank-tier-name {
+    font-size: 0.62rem; color: var(--text-muted);
+    letter-spacing: 0.5px; text-transform: uppercase;
+    text-align: center;
+  }
+  .tier-done { background: var(--bg-elevated); }
+  .tier-active { background: linear-gradient(0deg, var(--accent-gold), #fbbf24); box-shadow: 0 0 10px rgba(245,158,11,0.3); }
+  .tier-ahead { background: var(--bg-surface); }
+
+  /* ─── WEAPONS / BOOST ─── */
+  .weapon-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 1rem 1.4rem;
+  }
+  .weapon-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem;
+    text-align: center;
+  }
+  .weapon-icon { font-size: 1.6rem; margin-bottom: 6px; }
+  .weapon-name { font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 2px; letter-spacing: 0.5px; }
+  .weapon-stat {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  /* ─── PAGE VIEWS ─── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .anim { animation: fadeInUp 0.4s ease forwards; }
+  .anim-d1 { animation-delay: 0.05s; opacity: 0; }
+  .anim-d2 { animation-delay: 0.1s; opacity: 0; }
+  .anim-d3 { animation-delay: 0.15s; opacity: 0; }
+  .anim-d4 { animation-delay: 0.2s; opacity: 0; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">GAME<span>TRACKER</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab(this,'overview')">Overview</button>
+    <button class="nav-tab" onclick="switchTab(this,'matches')">Matches</button>
+    <button class="nav-tab" onclick="switchTab(this,'leaderboard')">Leaderboard</button>
+  </div>
+  <div class="nav-search">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="Rechercher un joueur..." />
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main>
+
+  <!-- GAME SWITCH -->
+  <div class="game-switch anim anim-d1">
+    <button class="game-btn active-fn" onclick="switchGame(this,'fn')">
+      <span class="game-dot dot-fn"></span> FORTNITE
+    </button>
+    <button class="game-btn" onclick="switchGame(this,'rl')">
+      <span class="game-dot dot-rl"></span> ROCKET LEAGUE
+    </button>
+  </div>
+
+  <!-- OVERVIEW PAGE -->
+  <div id="page-overview" class="page active">
+
+    <!-- PROFILE HEADER -->
+    <div class="profile-header anim anim-d2">
+      <div class="profile-avatar">
+        VX
+        <div class="avatar-badge">PRO</div>
+      </div>
+      <div class="profile-info">
+        <div class="profile-name" id="profile-name">VORTEX_X99</div>
+        <div class="profile-meta">
+          <span class="meta-tag"><span class="meta-dot"></span> En ligne</span>
+          <span>· PC · Saison 28</span>
+          <span id="profile-platform">· Epic Games</span>
+        </div>
+      </div>
+      <div class="profile-rank">
+        <div class="rank-badge" id="rank-name">CHAMPION</div>
+        <div class="rank-label">RANG ACTUEL</div>
+      </div>
+      <div class="profile-stats-quick">
+        <div class="qs">
+          <div class="qs-val" id="qs-wr">18.4%</div>
+          <div class="qs-label">Win Rate</div>
+        </div>
+        <div class="qs">
+          <div class="qs-val" id="qs-kd">4.2</div>
+          <div class="qs-label">K/D</div>
+        </div>
+        <div class="qs">
+          <div class="qs-val" id="qs-games">847</div>
+          <div class="qs-label">Parties</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS CARDS -->
+    <div class="section-title anim anim-d3">Statistiques de la saison</div>
+    <div class="stats-grid anim anim-d3" id="stats-grid">
+
+      <div class="stat-card cyan">
+        <div class="stat-change up" id="sc-wins-delta">+12%</div>
+        <div class="stat-icon">🏆</div>
+        <div class="stat-value" id="sc-wins">156</div>
+        <div class="stat-label">Victoires</div>
+      </div>
+
+      <div class="stat-card orange">
+        <div class="stat-change up" id="sc-kills-delta">+8%</div>
+        <div class="stat-icon">⚡</div>
+        <div class="stat-value" id="sc-kills">3,847</div>
+        <div class="stat-label" id="sc-kills-label">Éliminations</div>
+      </div>
+
+      <div class="stat-card purple">
+        <div class="stat-change down" id="sc-deaths-delta">-3%</div>
+        <div class="stat-icon" id="sc-icon3">🎯</div>
+        <div class="stat-value" id="sc-val3">68.2%</div>
+        <div class="stat-label" id="sc-label3">Précision</div>
+      </div>
+
+      <div class="stat-card green">
+        <div class="stat-change up" id="sc-val4-delta">+5%</div>
+        <div class="stat-icon" id="sc-icon4">🏅</div>
+        <div class="stat-value" id="sc-val4">Top 10</div>
+        <div class="stat-label" id="sc-label4">Classement moyen</div>
+      </div>
+
+      <div class="stat-card gold">
+        <div class="stat-change up">+22%</div>
+        <div class="stat-icon" id="sc-icon5">📊</div>
+        <div class="stat-value" id="sc-val5">24.1</div>
+        <div class="stat-label" id="sc-label5">Dégâts / partie</div>
+      </div>
+
+      <div class="stat-card cyan">
+        <div class="stat-change up">+7%</div>
+        <div class="stat-icon">🕹️</div>
+        <div class="stat-value" id="sc-val6">847</div>
+        <div class="stat-label" id="sc-label6">Parties jouées</div>
+      </div>
+
+      <div class="stat-card red">
+        <div class="stat-change down">-2%</div>
+        <div class="stat-icon" id="sc-icon7">💀</div>
+        <div class="stat-value" id="sc-val7">917</div>
+        <div class="stat-label" id="sc-label7">Morts</div>
+      </div>
+
+      <div class="stat-card orange">
+        <div class="stat-change up">+18%</div>
+        <div class="stat-icon" id="sc-icon8">⭐</div>
+        <div class="stat-value" id="sc-val8">1,240</div>
+        <div class="stat-label" id="sc-label8">Score total</div>
+      </div>
+
+    </div>
+
+    <!-- TWO COL -->
+    <div class="two-col">
+
+      <!-- MATCH HISTORY -->
+      <div class="panel anim anim-d4">
+        <div class="panel-header">
+          <span class="panel-title">Dernières parties</span>
+          <a class="panel-action">Voir tout →</a>
+        </div>
+        <div id="match-list"></div>
+      </div>
+
+      <!-- PERFORMANCE -->
+      <div>
+        <div class="panel anim anim-d4" style="margin-bottom:1rem;">
+          <div class="panel-header">
+            <span class="panel-title">Performance</span>
+          </div>
+          <div id="perf-bars"></div>
+        </div>
+
+        <div class="rank-progress anim anim-d4">
+          <div class="section-title" style="margin-bottom:0;">Progression de rang</div>
+          <div class="rank-ladder" id="rank-ladder"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- WEAPONS / ABILITIES -->
+    <div class="section-title anim">Top armes utilisées</div>
+    <div class="panel anim">
+      <div class="weapon-grid" id="weapon-grid"></div>
+    </div>
+
+  </div><!-- /page-overview -->
+
+  <!-- MATCHES PAGE -->
+  <div id="page-matches" class="page">
+    <div class="panel" style="margin-top:1rem;">
+      <div class="panel-header"><span class="panel-title">Historique complet</span></div>
+      <div id="full-match-list"></div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD PAGE -->
+  <div id="page-leaderboard" class="page">
+    <div class="panel" style="margin-top:1rem;">
+      <div class="panel-header"><span class="panel-title">Classement Global</span></div>
+      <div id="leaderboard-list"></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>GAMETRACKER — Données non officielles à titre illustratif · © 2026</footer>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────
+const DATA = {
+  fn: {
+    profile: { name: 'VORTEX_X99', platform: 'Epic Games', rank: 'CHAMPION' },
+    quick: { wr: '18.4%', kd: '4.2', games: '847' },
+    stats: [
+      { val: '156', label: 'Victoires', icon: '🏆', color: 'cyan', delta: '+12%', up: true },
+      { val: '3,847', label: 'Éliminations', icon: '⚡', color: 'orange', delta: '+8%', up: true },
+      { val: '68.2%', label: 'Précision', icon: '🎯', color: 'purple', delta: '-3%', up: false },
+      { val: 'Top 10', label: 'Classement moyen', icon: '🏅', color: 'green', delta: '+5%', up: true },
+      { val: '24.1k', label: 'Dégâts / partie', icon: '📊', color: 'gold', delta: '+22%', up: true },
+      { val: '847', label: 'Parties jouées', icon: '🕹️', color: 'cyan', delta: '+7%', up: true },
+      { val: '917', label: 'Morts', icon: '💀', color: 'red', delta: '-2%', up: false },
+      { val: '1,240', label: 'Score total', icon: '⭐', color: 'orange', delta: '+18%', up: true },
+    ],
+    matches: [
+      { result: 'WIN', mode: 'Solo', time: 'il y a 2h', kills: 9, place: '#1' },
+      { result: 'TOP3', mode: 'Duo', time: 'il y a 4h', kills: 6, place: '#3' },
+      { result: 'LOSS', mode: 'Squad', time: 'il y a 5h', kills: 2, place: '#18' },
+      { result: 'WIN', mode: 'Solo', time: 'Hier', kills: 11, place: '#1' },
+      { result: 'TOP3', mode: 'Solo', time: 'Hier', kills: 5, place: '#2' },
+    ],
+    perf: [
+      { label: 'Survie', val: '74%', pct: 74, color: 'fill-cyan' },
+      { label: 'Combat', val: '88%', pct: 88, color: 'fill-orange' },
+      { label: 'Construction', val: '61%', pct: 61, color: 'fill-purple' },
+      { label: 'Collecte', val: '55%', pct: 55, color: 'fill-green' },
+      { label: 'Mobilité', val: '80%', pct: 80, color: 'fill-gold' },
+    ],
+    ranks: ['Bronze','Argent','Or','Platine','Diamant','Champion','Élite'],
+    currentRank: 5,
+    weapons: [
+      { icon: '🔫', name: 'Fusil d\'assaut', stat: '41% utilisation' },
+      { icon: '🎯', name: 'Sniper', stat: '23% utilisation' },
+      { icon: '💥', name: 'Fusil à pompe', stat: '19% utilisation' },
+      { icon: '⚡', name: 'SMG', stat: '10% utilisation' },
+      { icon: '🧨', name: 'Lance-roquettes', stat: '4% utilisation' },
+      { icon: '🗡️', name: 'Pistolet', stat: '3% utilisation' },
+    ],
+  },
+  rl: {
+    profile: { name: 'B00ST_KING', platform: 'Psyonix', rank: 'GRAND CHAMP' },
+    quick: { wr: '56.2%', kd: '1.7', games: '1,204' },
+    stats: [
+      { val: '676', label: 'Victoires', icon: '🏆', color: 'cyan', delta: '+9%', up: true },
+      { val: '2,940', label: 'Buts', icon: '⚽', color: 'orange', delta: '+14%', up: true },
+      { val: '1,188', label: 'Passes', icon: '🎯', color: 'purple', delta: '+6%', up: true },
+      { val: '74.1%', label: 'Précision tirs', icon: '🏅', color: 'green', delta: '+3%', up: true },
+      { val: '312', label: 'Sauvetages', icon: '🛡️', color: 'gold', delta: '+11%', up: true },
+      { val: '1,204', label: 'Parties jouées', icon: '🕹️', color: 'cyan', delta: '+5%', up: true },
+      { val: '528', label: 'Défaites', icon: '💀', color: 'red', delta: '-4%', up: false },
+      { val: '2,450', label: 'MMR', icon: '⭐', color: 'orange', delta: '+22%', up: true },
+    ],
+    matches: [
+      { result: 'WIN', mode: '1v1 Ranked', time: 'il y a 1h', kills: 4, place: '4-2' },
+      { result: 'WIN', mode: '2v2 Ranked', time: 'il y a 2h', kills: 3, place: '3-1' },
+      { result: 'LOSS', mode: '3v3 Ranked', time: 'il y a 3h', kills: 1, place: '0-2' },
+      { result: 'WIN', mode: '3v3 Ranked', time: 'Hier', kills: 5, place: '5-3' },
+      { result: 'LOSS', mode: '2v2 Casual', time: 'Hier', kills: 2, place: '2-4' },
+    ],
+    perf: [
+      { label: 'Attaque', val: '91%', pct: 91, color: 'fill-orange' },
+      { label: 'Défense', val: '78%', pct: 78, color: 'fill-cyan' },
+      { label: 'Boost mgt.', val: '85%', pct: 85, color: 'fill-gold' },
+      { label: 'Mécanique', val: '70%', pct: 70, color: 'fill-purple' },
+      { label: 'Lecture jeu', val: '83%', pct: 83, color: 'fill-green' },
+    ],
+    ranks: ['Bronze','Argent','Or','Platine','Diamant','Champion','GC'],
+    currentRank: 6,
+    weapons: [
+      { icon: '🚗', name: 'Octane', stat: '62% utilisation' },
+      { icon: '🏎️', name: 'Fennec', stat: '21% utilisation' },
+      { icon: '🚙', name: 'Dominus', stat: '9% utilisation' },
+      { icon: '⚡', name: 'Breakout', stat: '5% utilisation' },
+      { icon: '🔵', name: 'Merc', stat: '2% utilisation' },
+      { icon: '🟠', name: 'Plank', stat: '1% utilisation' },
+    ],
+  }
+};
+
+let currentGame = 'fn';
+let currentPage = 'overview';
+
+// ─── RENDER ─────────────────────────────────────────────
+function render(game) {
+  const d = DATA[game];
+
+  // Profile
+  document.getElementById('profile-name').textContent = d.profile.name;
+  document.getElementById('profile-platform').textContent = '· ' + d.profile.platform;
+  document.getElementById('rank-name').textContent = d.profile.rank;
+  document.getElementById('qs-wr').textContent = d.quick.wr;
+  document.getElementById('qs-kd').textContent = d.quick.kd;
+  document.getElementById('qs-games').textContent = d.quick.games;
+
+  // Stats cards
+  const grid = document.getElementById('stats-grid');
+  grid.innerHTML = d.stats.map(s => `
+    <div class="stat-card ${s.color}">
+      <div class="stat-change ${s.up ? 'up' : 'down'}">${s.delta}</div>
+      <div class="stat-icon">${s.icon}</div>
+      <div class="stat-value">${s.val}</div>
+      <div class="stat-label">${s.label}</div>
+    </div>
+  `).join('');
+
+  // Matches (short)
+  renderMatches(d.matches, 'match-list', game);
+  renderMatches([...d.matches, ...d.matches, ...d.matches].slice(0,12), 'full-match-list', game);
+
+  // Performance bars
+  document.getElementById('perf-bars').innerHTML = d.perf.map(p => `
+    <div class="perf-bar-row">
+      <span class="perf-label">${p.label}</span>
+      <div class="perf-bar-track">
+        <div class="perf-bar-fill ${p.color}" style="width:${p.pct}%"></div>
+      </div>
+      <span class="perf-val">${p.val}</span>
+    </div>
+  `).join('');
+
+  // Rank ladder
+  const ladder = document.getElementById('rank-ladder');
+  const heights = [20, 36, 52, 68, 84, 100, 116];
+  ladder.innerHTML = d.ranks.map((r, i) => {
+    let cls = i < d.currentRank ? 'tier-done' : i === d.currentRank ? 'tier-active' : 'tier-ahead';
+    return `<div class="rank-tier">
+      <div class="rank-tier-bar ${cls}" style="height:${heights[i]}px"></div>
+      <div class="rank-tier-name">${r}</div>
+    </div>`;
+  }).join('');
+
+  // Weapons
+  document.getElementById('weapon-grid').innerHTML = d.weapons.map(w => `
+    <div class="weapon-card">
+      <div class="weapon-icon">${w.icon}</div>
+      <div class="weapon-name">${w.name}</div>
+      <div class="weapon-stat">${w.stat}</div>
+    </div>
+  `).join('');
+
+  // Leaderboard
+  const lb = document.getElementById('leaderboard-list');
+  const players = [
+    {name:'ZenithPro', rank:'Élite', wr:'24.1%', kd:'6.8'},
+    {name:'VortexX99', rank:'Champion', wr:'18.4%', kd:'4.2'},
+    {name:'StormRider', rank:'Diamant', wr:'15.2%', kd:'3.9'},
+    {name:'NightHawk', rank:'Diamant', wr:'14.8%', kd:'3.5'},
+    {name:'BladeRunner', rank:'Platine', wr:'12.1%', kd:'2.8'},
+    {name:'GhostFire', rank:'Platine', wr:'11.6%', kd:'2.6'},
+    {name:'IronWolf', rank:'Or', wr:'9.4%', kd:'2.1'},
+    {name:'SkyForce', rank:'Or', wr:'8.7%', kd:'1.9'},
+  ];
+  lb.innerHTML = players.map((p, i) => `
+    <div class="match-row">
+      <div class="match-result" style="font-size:1rem;${i===0?'background:rgba(245,158,11,0.15);color:#f59e0b;border-color:rgba(245,158,11,0.3)':i===1?'background:rgba(0,212,255,0.1);color:#00d4ff;border-color:rgba(0,212,255,0.3)':''}">${i+1}</div>
+      <div class="match-mode">
+        <div class="match-mode-name">${p.name}${i===1?' <span style="color:var(--accent-cyan);font-size:0.7rem;">(vous)</span>':''}</div>
+        <div class="match-time">${p.rank}</div>
+      </div>
+      <div class="match-kills"><div class="match-kills-val">${p.wr}</div><div class="match-kills-lbl">Win Rate</div></div>
+      <div class="match-place"><div class="place-val place-top">${p.kd}</div><div class="place-lbl">K/D</div></div>
+    </div>
+  `).join('');
+}
+
+function renderMatches(matches, containerId, game) {
+  const isRL = game === 'rl';
+  document.getElementById(containerId).innerHTML = matches.map(m => {
+    let rClass = m.result === 'WIN' ? 'result-win' : m.result === 'TOP3' ? 'result-top3' : 'result-loss';
+    let rText = m.result === 'WIN' ? 'WIN' : m.result === 'TOP3' ? 'TOP' : 'DEF';
+    let pClass = m.place === '#1' ? 'place-1' : 'place-top';
+    let killsLabel = isRL ? 'Buts' : 'Kills';
+    return `<div class="match-row">
+      <div class="match-result ${rClass}">${rText}</div>
+      <div class="match-mode">
+        <div class="match-mode-name">${m.mode}</div>
+        <div class="match-time">${m.time}</div>
+      </div>
+      <div class="match-kills">
+        <div class="match-kills-val">${m.kills}</div>
+        <div class="match-kills-lbl">${killsLabel}</div>
+      </div>
+      <div class="match-place">
+        <div class="place-val ${pClass}">${m.place}</div>
+        <div class="place-lbl">${isRL ? 'Score' : 'Place'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── SWITCH GAME ─────────────────────────────────────────
+function switchGame(btn, game) {
+  currentGame = game;
+  document.querySelectorAll('.game-btn').forEach(b => {
+    b.classList.remove('active-fn', 'active-rl');
+  });
+  btn.classList.add(game === 'fn' ? 'active-fn' : 'active-rl');
+  render(game);
+}
+
+// ─── SWITCH TAB ─────────────────────────────────────────
+function switchTab(btn, page) {
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+}
+
+// ─── INIT ────────────────────────────────────────────────
+render('fn');
+</script>
+</body>
+</html>
